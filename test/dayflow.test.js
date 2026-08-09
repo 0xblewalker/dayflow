@@ -4,6 +4,7 @@ import {
   ATTENTION_PROFILES,
   Dayflow,
   MemoryStateStore,
+  autoTune,
   calibrate,
   decayImages,
   markRecall,
@@ -154,4 +155,42 @@ test('Tidal Memory recalls are marked as one-request evidence', async () => {
   assert.equal(messages.length, 1);
   assert.equal(messages[0].metadata.dayflow.recalled, true);
   assert.equal(messages[0].metadata.dayflow.anchor, 'capsule-7');
+});
+
+test('autoTune samples stability, persists a profile, and reuses it until retest', async () => {
+  const store = new MemoryStateStore();
+  let calls = 0;
+  const options = {
+    profileId: 'model-and-prompt-v1',
+    store,
+    candidates: [12_000, 20_000, 26_000],
+    cases: [{ id: 'attention' }],
+    samples: 3,
+    now: () => Date.parse('2026-08-10T12:00:00+08:00'),
+    probe: async ({ tokens }) => { calls++; return tokens <= 20_000; }
+  };
+  const first = await autoTune(options);
+  assert.equal(first.clarityCeiling, 20_000);
+  assert.equal(first.profile.activateTokens, 16_000);
+  assert.equal(first.cached, false);
+  assert.equal(calls, 9);
+
+  const second = await autoTune(options);
+  assert.equal(second.cached, true);
+  assert.equal(calls, 9);
+});
+
+test('Dayflow.autoTune immediately applies the generated custom profile', async () => {
+  const flow = await Dayflow.autoTune({
+    tuning: {
+      candidates: [12_000, 20_000],
+      cases: [{ id: 'attention' }],
+      samples: 2,
+      probe: async ({ tokens }) => tokens <= 20_000
+    },
+    summarize: async () => ({ entries: [], bridge: '' })
+  });
+  assert.equal(flow.policy.profile, 'custom');
+  assert.equal(flow.policy.budget.activateTokens, 16_000);
+  assert.equal(flow.tuningReport.confidence, 'stable');
 });

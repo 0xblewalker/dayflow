@@ -201,6 +201,27 @@ console.log(report.recommendation);
 
 Treat the result as a starting point, not a universal benchmark. Different prompts, tool schemas, languages, and providers change the useful working set.
 
+For actual self-tuning, let Dayflow repeat each probe, reject lucky outliers, save the custom profile, and retest it periodically:
+
+```js
+import { Dayflow, JsonFileStateStore } from 'dayflow-context';
+
+const flow = await Dayflow.autoTune({
+  tuning: {
+    profileId: 'fable-system-v3', // model + system prompt + tool set
+    probe: ({ tokens, case: testCase }) => runYourEvaluation(tokens, testCase),
+    samples: 3,
+    store: new JsonFileStateStore('.dayflow/tuning'),
+    retestAfterMs: 7 * 24 * 60 * 60 * 1000
+  },
+  summarize
+});
+
+console.log(flow.tuningReport.profile);
+```
+
+The tuner stops at the first unstable candidate instead of trusting a lucky pass at a larger size. It applies the result as a validated `custom` profile; pass `force: true` to retest immediately.
+
 ## Provider adapters
 
 Small request-shape helpers are exported from `dayflow-context/adapters` for Anthropic, OpenAI, and OpenRouter. Dayflow does not own networking, credentials, billing, or provider-specific retry logic.

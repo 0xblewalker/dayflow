@@ -4,6 +4,7 @@ import { SNAPSHOT_INSTRUCTION } from './prompts.js';
 import { resolvePolicy } from './profiles.js';
 import { MemoryStateStore } from './stores/memory.js';
 import { conversationStartedAt, shouldStartFresh } from './day-boundary.js';
+import { autoTune } from './calibrate.js';
 
 const DEFAULT_CAPSULE_LIMIT = 1_800;
 const MIN_RELEASE_TOKENS = 2_000;
@@ -64,6 +65,13 @@ function clampTail(policy, measuredInputTokens, tailTokens, overheadTokens) {
 }
 
 export class Dayflow {
+  static async autoTune({ tuning, ...options } = {}) {
+    const report = await autoTune(tuning);
+    const flow = new Dayflow({ ...options, profile: 'custom', customProfile: report.profile });
+    flow.tuningReport = report;
+    return flow;
+  }
+
   constructor({
     mode = 'daily',
     profile = 'focused',
