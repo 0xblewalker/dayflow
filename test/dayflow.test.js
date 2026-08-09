@@ -4,13 +4,16 @@ import {
   ATTENTION_PROFILES,
   Dayflow,
   MemoryStateStore,
+  TEMPORAL_DISCIPLINE_RULE,
   autoTune,
+  capsuleSourceText,
   calibrate,
   decayImages,
   markRecall,
   parseSnapshot,
   recallFromTidal,
-  resolvePolicy
+  resolvePolicy,
+  createRoundProgressGuard
 } from '../src/index.js';
 
 test('ships absolute working-set presets and validates custom budgets', () => {
@@ -193,4 +196,49 @@ test('Dayflow.autoTune immediately applies the generated custom profile', async 
   assert.equal(flow.policy.profile, 'custom');
   assert.equal(flow.policy.budget.activateTokens, 16_000);
   assert.equal(flow.tuningReport.confidence, 'stable');
+});
+
+test('TemporalGuard derives elapsed progress without inventing completion', async () => {
+  const now = Date.parse('2026-08-10T02:47:30+08:00');
+  const messages = [
+    { role: 'user', content: '八九分钟一轮，开始挂机。', createdAt: '2026-08-10T02:39:00+08:00' },
+    { role: 'assistant', content: 'I will keep count.' },
+    { role: 'user', content: '第二轮。', createdAt: '2026-08-10T02:45:00+08:00' },
+    { role: 'assistant', content: 'Understood.' },
+    { role: 'user', content: '聊聊 README。', createdAt: '2026-08-10T02:47:00+08:00' }
+  ];
+  const guard = createRoundProgressGuard();
+  const result = await guard.apply(messages, { now });
+  assert.deepEqual(result.facts[0], {
+    key: 'round',
+    value: 2,
+    confirmedAt: '2026-08-09T18:45:00.000Z',
+    elapsedMinutes: 2,
+    completion: 'unconfirmed'
+  });
+  assert.match(result.messages.at(-1).content, /round=2/);
+  assert.match(result.messages.at(-1).content, /completion=unconfirmed/);
+  assert.doesNotMatch(capsuleSourceText(result.messages.at(-1)), /round=2/);
+  assert.ok(TEMPORAL_DISCIPLINE_RULE.length < 180);
+});
+
+test('Dayflow injects temporal facts for one request and ignores non-timer rounds', async () => {
+  const now = Date.parse('2026-08-10T02:47:30+08:00');
+  const flow = new Dayflow({ now: () => now, temporalGuard: createRoundProgressGuard() });
+  const result = await flow.project({
+    conversationId: 'timer',
+    messages: [
+      { role: 'user', content: '[Now: 2026-08-10 Mon 02:45 UTC+8]\n挂机第2轮' },
+      { role: 'assistant', content: 'Okay.' },
+      { role: 'user', content: '[Now: 2026-08-10 Mon 02:47 UTC+8]\n继续聊 README' }
+    ]
+  });
+  assert.equal(result.temporalFacts[0].value, 2);
+  assert.match(result.messages.at(-1).content, /elapsed=2m/);
+
+  const ordinary = await flow.project({
+    conversationId: 'funding',
+    messages: [{ role: 'user', content: 'The company completed its third round of funding.', createdAt: '2026-08-10T02:47:00+08:00' }]
+  });
+  assert.deepEqual(ordinary.temporalFacts, []);
 });

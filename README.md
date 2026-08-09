@@ -117,6 +117,30 @@ Relative time is rejected from persisted capsules. If “tomorrow” cannot be r
 
 After `eventAt`, an unconfirmed plan becomes `completion_unknown`; it never rolls forward into a new “tomorrow.” Completed, cancelled, superseded, and expired items leave active state.
 
+## TemporalGuard: calculate, do not narrate
+
+Models can see a timestamp and still advance a timer merely because another chat turn happened. Put this short, fixed rule in your cached system prefix:
+
+```js
+import { TEMPORAL_DISCIPLINE_RULE } from 'dayflow-context';
+```
+
+For timer-like conversations, a `TemporalGuard` derives a tiny one-request fact from the latest **user-confirmed** counter. It calculates elapsed time but never invents completion:
+
+```js
+import { Dayflow, createRoundProgressGuard } from 'dayflow-context';
+
+const flow = new Dayflow({
+  temporalGuard: createRoundProgressGuard(),
+  summarize
+});
+
+// Latest request receives:
+// round=2@2026-08-10 02:45; elapsed=2m; completion=unconfirmed
+```
+
+Ordinary chat adds nothing. Non-timer uses such as “third funding round” do not trigger the built-in detector, facts expire after six hours, and the injected `<context source="dayflow_temporal">` block is stripped from future capsule input. Use `createConfirmedProgressDetector()` to configure deliveries, queues, workouts, or application-specific counters.
+
 ## Images without permanent pollution
 
 `decayImages()` keeps image bytes only on the newest user turn. Older images become explicit delivery receipts. This lets the model know an image was delivered without resending pixels forever.

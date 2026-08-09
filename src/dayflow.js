@@ -83,6 +83,7 @@ export class Dayflow {
     capsuleMaxChars = DEFAULT_CAPSULE_LIMIT,
     timeZone = 'Asia/Shanghai',
     freshConversationAfterMs = 86_400_000,
+    temporalGuard,
     now = () => Date.now()
   } = {}) {
     this.policy = resolvePolicy({ mode, profile, customProfile });
@@ -93,6 +94,7 @@ export class Dayflow {
     this.capsuleMaxChars = capsuleMaxChars;
     this.timeZone = timeZone;
     this.freshConversationAfterMs = freshConversationAfterMs;
+    this.temporalGuard = temporalGuard;
     this.now = now;
   }
 
@@ -219,11 +221,20 @@ export class Dayflow {
     state.updatedAt = now;
     await this.store.save(conversationId, state);
     const status = await this.status(conversationId);
+    let projectedMessages = projection(state.capsule, working);
+    let temporalFacts = [];
+    if (this.temporalGuard) {
+      if (typeof this.temporalGuard.apply !== 'function') throw new TypeError('temporalGuard must implement apply()');
+      const guarded = await this.temporalGuard.apply(projectedMessages, { sourceMessages: allMessages, now });
+      projectedMessages = guarded.messages;
+      temporalFacts = guarded.facts;
+    }
     return {
-      messages: projection(state.capsule, working),
+      messages: projectedMessages,
       rotated,
       rebuilt,
       bypassed: false,
+      temporalFacts,
       status
     };
   }

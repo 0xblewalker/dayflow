@@ -43,5 +43,7 @@ export function isRecallMessage(message) {
 
 export function capsuleSourceText(message) {
   if (isRecallMessage(message)) return '';
-  return textOf(message?.content);
+  return textOf(message?.content)
+    .replace(/\s*<context source="dayflow_temporal">[\s\S]*?<\/context>\s*/gi, '\n')
+    .trim();
 }

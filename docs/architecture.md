@@ -7,6 +7,8 @@ complete raw history
         │
         ▼
   Dayflow projector ◄──── optional one-turn recall
+        ▲
+        └──────────── TemporalGuard (derived, one request only)
         │
         ├── temporal state capsule
         ├── bounded verbatim tail
@@ -33,6 +35,10 @@ Repeated capsule-to-capsule summarization accumulates distortion. Dayflow theref
 ## Recall boundary
 
 Long-term memory and semantic search are external. Recalled excerpts carry `metadata.dayflow.recalled = true`; they can answer the current question but are excluded from capsule source material. This prevents an old event from becoming current merely because it was searched once.
+
+## Temporal guard boundary
+
+The cached system prefix carries one fixed discipline rule. Optional detectors derive compact facts only from explicit user confirmation and absolute message timestamps. These facts are appended after capsule generation, marked as `dayflow.temporalFacts`, stripped by `capsuleSourceText()`, and never become durable state merely because the model repeated them.
 
 ## Storage boundary
 

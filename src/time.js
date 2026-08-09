@@ -26,6 +26,8 @@ export function timestampForMessage(message) {
   if (validTimestamp(message?.createdAt)) return message.createdAt;
   if (Number.isFinite(message?.time)) return new Date(message.time).toISOString();
   const text = typeof message?.content === 'string' ? message.content : '';
+  const transport = text.match(/\[Now:\s*(\d{4}-\d{2}-\d{2})\s+[A-Za-z]{3}\s+(\d{2}:\d{2})\s+UTC\+8\]/i);
+  if (transport) return new Date(`${transport[1]}T${transport[2]}:00+08:00`).toISOString();
   const match = text.match(/\[(?:Now|当前时间):\s*(\d{4}-\d{2}-\d{2}(?:[ T][^\]]+)?)\]/i);
   if (!match || Number.isNaN(Date.parse(match[1]))) return undefined;
   return match[1];
