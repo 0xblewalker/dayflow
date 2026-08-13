@@ -84,6 +84,7 @@ export class Dayflow {
     timeZone = 'Asia/Shanghai',
     freshConversationAfterMs = 86_400_000,
     temporalGuard,
+    snapshotInstruction = SNAPSHOT_INSTRUCTION,
     now = () => Date.now()
   } = {}) {
     this.policy = resolvePolicy({ mode, profile, customProfile });
@@ -95,6 +96,7 @@ export class Dayflow {
     this.timeZone = timeZone;
     this.freshConversationAfterMs = freshConversationAfterMs;
     this.temporalGuard = temporalGuard;
+    this.snapshotInstruction = snapshotInstruction;
     this.now = now;
   }
 
@@ -184,7 +186,7 @@ export class Dayflow {
             ? allMessages.slice(0, state.covered + cutRelative)
             : working.slice(0, cutRelative);
           const rawSnapshot = await this.summarize({
-            instruction: SNAPSHOT_INSTRUCTION,
+            instruction: this.snapshotInstruction,
             prior: dueForRebuild ? [] : state.entries,
             priorBridge: dueForRebuild ? '' : state.bridge,
             messages: leavingMessages,

@@ -4,6 +4,8 @@ import {
   ATTENTION_PROFILES,
   Dayflow,
   MemoryStateStore,
+  SNAPSHOT_INSTRUCTION,
+  SNAPSHOT_INSTRUCTION_ZH,
   TEMPORAL_DISCIPLINE_RULE,
   autoTune,
   capsuleSourceText,
@@ -15,6 +17,40 @@ import {
   resolvePolicy,
   createRoundProgressGuard
 } from '../src/index.js';
+
+test('ships a zh snapshot instruction and defaults to the English one', () => {
+  assert.equal(new Dayflow({ summarize: async () => ({ entries: [], bridge: '' }) }).snapshotInstruction, SNAPSHOT_INSTRUCTION);
+  assert.match(SNAPSHOT_INSTRUCTION_ZH, /严格 JSON/);
+  assert.match(SNAPSHOT_INSTRUCTION_ZH, /最多 3 条 relation/);
+  assert.match(SNAPSHOT_INSTRUCTION_ZH, /completion_unknown/);
+});
+
+test('forwards a custom zh snapshot instruction to summarize', async () => {
+  const store = new MemoryStateStore();
+  let receivedInstruction = '';
+  const dayflow = new Dayflow({
+    profile: 'focused',
+    store,
+    snapshotInstruction: SNAPSHOT_INSTRUCTION_ZH,
+    tokenEstimator: value => typeof value === 'string' ? value.length : JSON.stringify(value).length,
+    now: () => Date.parse('2026-08-10T12:00:00+08:00'),
+    summarize: async input => {
+      receivedInstruction = input.instruction;
+      return { entries: [], bridge: '' };
+    }
+  });
+  const messages = [];
+  for (let index = 0; index < 14; index++) {
+    messages.push({ role: index % 2 ? 'assistant' : 'user', content: `${index}:${'x'.repeat(700)}` });
+  }
+  await dayflow.project({
+    conversationId: 'zh-chat',
+    messages,
+    measuredInputTokens: 27_000,
+    overheadTokens: 5_000
+  });
+  assert.equal(receivedInstruction, SNAPSHOT_INSTRUCTION_ZH);
+});
 
 test('ships absolute working-set presets and validates custom budgets', () => {
   assert.equal(ATTENTION_PROFILES.focused.activateTokens, 26_000);
