@@ -6,6 +6,7 @@ export { autoTune, calibrate, DEFAULT_CALIBRATION_CASES } from './calibrate.js';
 export { hasFloatingTime, timestampForMessage } from './time.js';
 export { conversationStartedAt, shouldStartFresh } from './day-boundary.js';
 export { recallFromTidal } from './integrations/tidal-memory.js';
+export { SNAPSHOT_INSTRUCTION, SNAPSHOT_INSTRUCTION_ZH } from './prompts.js';
 export { MemoryStateStore } from './stores/memory.js';
 export { JsonFileStateStore } from './stores/json-file.js';
 export {

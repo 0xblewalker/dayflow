@@ -93,6 +93,19 @@ const flow = new Dayflow({
 });
 ```
 
+For Chinese-heavy companion chats, pass the bundled zh snapshot instruction — the capsule generator then thinks and emits state entries in Chinese, which keeps structured output stable for zh-first models:
+
+```js
+import { Dayflow, SNAPSHOT_INSTRUCTION_ZH } from 'dayflow-context';
+
+const flow = new Dayflow({
+  snapshotInstruction: SNAPSHOT_INSTRUCTION_ZH, // default: SNAPSHOT_INSTRUCTION (English)
+  summarize
+});
+```
+
+Any custom instruction is accepted; the default stays English, so existing integrations are unaffected.
+
 ## Three clocks, not “today”
 
 Each state entry distinguishes:
