@@ -8,6 +8,7 @@ export { conversationStartedAt, shouldStartFresh } from './day-boundary.js';
 export { recallFromTidal } from './integrations/tidal-memory.js';
 export { MemoryStateStore } from './stores/memory.js';
 export { JsonFileStateStore } from './stores/json-file.js';
+export { createEphemeralSlot, createMealTimeline, applyEphemeralSlots } from './slots.js';
 export {
   TEMPORAL_DISCIPLINE_RULE,
   TemporalGuard,

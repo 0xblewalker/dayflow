@@ -5,6 +5,7 @@ import { resolvePolicy } from './profiles.js';
 import { MemoryStateStore } from './stores/memory.js';
 import { conversationStartedAt, shouldStartFresh } from './day-boundary.js';
 import { autoTune } from './calibrate.js';
+import { applyEphemeralSlots } from './slots.js';
 
 const DEFAULT_CAPSULE_LIMIT = 1_800;
 const MIN_RELEASE_TOKENS = 2_000;
@@ -83,7 +84,7 @@ export class Dayflow {
     capsuleMaxChars = DEFAULT_CAPSULE_LIMIT,
     timeZone = 'Asia/Shanghai',
     freshConversationAfterMs = 86_400_000,
-    temporalGuard,
+    temporalGuard, ephemeralSlots = [],
     now = () => Date.now()
   } = {}) {
     this.policy = resolvePolicy({ mode, profile, customProfile });
@@ -95,6 +96,7 @@ export class Dayflow {
     this.timeZone = timeZone;
     this.freshConversationAfterMs = freshConversationAfterMs;
     this.temporalGuard = temporalGuard;
+    this.ephemeralSlots = ephemeralSlots;
     this.now = now;
   }
 
@@ -229,12 +231,15 @@ export class Dayflow {
       projectedMessages = guarded.messages;
       temporalFacts = guarded.facts;
     }
+    const slotted = await applyEphemeralSlots(projectedMessages, { sourceMessages: allMessages, slots: this.ephemeralSlots, now, timeZone: this.timeZone });
+    projectedMessages = slotted.messages;
     return {
       messages: projectedMessages,
       rotated,
       rebuilt,
       bypassed: false,
       temporalFacts,
+      ephemeralSlots: slotted.slots,
       status
     };
   }

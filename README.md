@@ -156,6 +156,21 @@ Your application should persist a caption or source pointer if old visual detail
 
 Dayflow is intentionally not a long-term memory database.
 
+## Ephemeral slots
+
+Keep bounded same-day evidence after compaction without promoting daily trivia into long-term memory:
+
+```js
+import { Dayflow, createMealTimeline } from 'dayflow-context';
+
+const flow = new Dayflow({
+  timeZone: 'Asia/Shanghai',
+  ephemeralSlots: [createMealTimeline()]
+});
+```
+
+Slots rebuild from authoritative user messages, inject after projection, and expire at the local day boundary. Build application-specific slots with `createEphemeralSlot({ name, detect, render })`; suitable domains include sleep, shifts, and travel. Detectors should require explicit user evidence rather than infer events from assistant text.
+
 ```text
 Dayflow       decides what the model should attend to now.
 Tidal Memory decides where an older detail may be found.

@@ -1,6 +1,6 @@
 {
   "name": "dayflow-context",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "A cache-aware attention and forgetting layer for high-frequency everyday AI chat.",
   "type": "module",
   "main": "./src/index.js",
