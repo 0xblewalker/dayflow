@@ -310,4 +310,4 @@ Dayflow is not intended for:
 
 ## License
 
-Apache License 2.0.
+AGPL-3.0-only.
