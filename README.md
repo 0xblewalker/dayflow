@@ -169,7 +169,33 @@ const flow = new Dayflow({
 });
 ```
 
-Slots rebuild from authoritative user messages, inject after projection, and expire at the local day boundary. Build application-specific slots with `createEphemeralSlot({ name, detect, render })`; suitable domains include sleep, shifts, and travel. Detectors should require explicit user evidence rather than infer events from assistant text.
+Slots rebuild from authoritative user messages, inject after projection, and expire at the local day boundary. Build application-specific slots with `createEphemeralSlot({ name, detect, render })`; suitable domains include sleep, shifts, and travel.
+
+Since v0.3, slot detections have evidence states:
+
+- `query`: a question about an event; never enters the ledger;
+- `candidate`: a plan, option, or unresolved mention; held only for possible resolution;
+- `confirmed`: user-grounded evidence that the event happened.
+
+This prevents “What should I eat for breakfast?” from becoming breakfast while still allowing a later structured note to resolve “Got it; eating now” against an earlier choice.
+
+Applications that already produce model-authored factual notes can pass them to `project()`. Notes are not trusted merely because a model wrote them: the slot accepts only its own schema and evidence policy. The built-in meal timeline requires `status: 'confirmed'`, an absolute `sourceAt`, and a fact.
+
+```js
+const result = await flow.project({
+  conversationId: 'chat-42',
+  messages: completeArchivedHistory,
+  evidenceNotes: [{
+    slot: 'meals',
+    key: 'breakfast',
+    status: 'confirmed',
+    fact: 'Picked up rice rolls with egg',
+    sourceAt: '2026-08-16T09:21:00+08:00'
+  }]
+});
+```
+
+Keep raw user messages as the authority. A structured note is a compact, source-anchored description—not permission to turn assistant suggestions into facts.
 
 ```text
 Dayflow       decides what the model should attend to now.

@@ -43,3 +43,15 @@ The cached system prefix carries one fixed discipline rule. Optional detectors d
 ## Storage boundary
 
 The in-memory store is the default for examples. `JsonFileStateStore` provides atomic local persistence. Production systems may implement the same asynchronous `load(id)`, `save(id, state)`, and optional `delete(id)` interface for SQLite, Postgres, Redis, or object storage.
+## Evidence-aware ephemeral slots
+
+Ephemeral slots are rebuilt for the current local day after projection. Their lifecycle is deliberately smaller than durable capsule state:
+
+```text
+query     -> ignored
+candidate -> pending only
+confirmed -> rendered into the bounded slot
+midnight  -> expired
+```
+
+`evidenceNotes` lets an application reuse an existing structured-description pipeline for cross-turn resolution. Each slot owns note validation. Notes should carry an absolute `sourceAt`; `eventAt` may override display time only when the source explicitly supports it.

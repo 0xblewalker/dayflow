@@ -126,6 +126,7 @@ export class Dayflow {
   async project({
     conversationId,
     messages,
+    evidenceNotes = [],
     measuredInputTokens = 0,
     overheadTokens = 0,
     force = false
@@ -231,7 +232,7 @@ export class Dayflow {
       projectedMessages = guarded.messages;
       temporalFacts = guarded.facts;
     }
-    const slotted = await applyEphemeralSlots(projectedMessages, { sourceMessages: allMessages, slots: this.ephemeralSlots, now, timeZone: this.timeZone });
+    const slotted = await applyEphemeralSlots(projectedMessages, { sourceMessages: allMessages, evidenceNotes, slots: this.ephemeralSlots, now, timeZone: this.timeZone });
     projectedMessages = slotted.messages;
     return {
       messages: projectedMessages,
